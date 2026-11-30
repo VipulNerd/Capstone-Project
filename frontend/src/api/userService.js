@@ -56,8 +56,8 @@ export async function getMe(token) {
   return { id: data.id, name: data.name, email: data.email, hasPassword: data.has_password !== false };
 }
 
-/** Issues a new API token for scripts; every other session (all browsers) stops working. */
-export async function rotateToken() {
-  const { data } = await client.post('/users/me/rotate-token');
-  return data.api_token;
+/** POST /auth/logout-others: ends every other browser's session; this one stays signed in. */
+export async function logoutOtherDevices() {
+  const { data } = await client.post('/auth/logout-others');
+  return data.message;
 }

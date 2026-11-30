@@ -140,10 +140,16 @@ def test_change_password(client):
     assert login(client, password="new password 1").status_code == 200
 
 
-def test_rotate_token_signs_out_everywhere(client):
+def test_logout_others_keeps_this_session(client):
     first = register(client)
     second = bearer(login(client).json()["api_token"])
-    new = client.post("/users/me/rotate-token", headers=first).json()["api_token"]
-    assert client.get("/users/me", headers=first).status_code == 401
+    third = bearer(login(client).json()["api_token"])
+    r = client.post("/auth/logout-others", headers=first)
+    assert r.status_code == 200 and r.json()["message"] == "Signed out of 2 other devices."
+    assert client.get("/users/me", headers=first).status_code == 200
     assert client.get("/users/me", headers=second).status_code == 401
-    assert client.get("/users/me", headers=bearer(new)).status_code == 200
+    assert client.get("/users/me", headers=third).status_code == 401
+    assert client.post("/auth/logout-others", headers=first).json()["message"] == "You weren't signed in anywhere else."
+    assert client.post("/auth/logout-others").status_code == 401
+    # The old "get a new API token" endpoint is gone.
+    assert client.post("/users/me/rotate-token", headers=first).status_code in (404, 405)

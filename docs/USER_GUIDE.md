@@ -3,9 +3,10 @@
 The app runs in **Chrome or Edge**, beside Teams. It records two things: **your microphone** and **the meeting's audio**, which is everyone else. A small floating overlay stays on top of Teams while you talk.
 
 ## First time
-1. Open the app link and choose **Create account**.
-2. **Copy the API token** it shows and keep it somewhere safe. It's your password for signing in on another browser, and it is shown only once.
-3. Optional: **Settings → Connect Outlook**, so you can pick meetings from your calendar.
+1. Open the app link and choose **Create account** with your name, email and a password (8+ characters).
+2. To sign in on another browser, use the same email and password. Forgot it? **Forgot password?** emails you a 6-digit code.
+3. Optional: **Settings → Calendars → Connect Google Calendar**, so you can pick meetings from your calendar.
+4. Signed in on a shared or lost device? **Settings → Sign out of other devices**.
 
 ## Recording a meeting
 1. **Join the Teams meeting** as usual.

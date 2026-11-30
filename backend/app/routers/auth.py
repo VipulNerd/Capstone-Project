@@ -23,6 +23,7 @@ from app.security import (
     issue_token,
     new_reset_code,
     revoke_all_tokens,
+    revoke_other_tokens,
     verify_password,
 )
 from app.services.emailer import Mailer, get_mailer
@@ -59,6 +60,16 @@ def logout(tok: CurrentToken, db: DB):
     """Ends this browser's session only."""
     db.delete(tok)
     db.commit()
+
+
+@router.post("/logout-others", response_model=Message)
+def logout_others(tok: CurrentToken, db: DB):
+    """Ends every other session of this user (other browsers and devices); this one stays signed in."""
+    ended = revoke_other_tokens(db, tok)
+    db.commit()
+    if ended == 0:
+        return Message(message="You weren't signed in anywhere else.")
+    return Message(message=f"Signed out of {ended} other {'device' if ended == 1 else 'devices'}.")
 
 
 def _send_reset_email(mailer: Mailer, to: str, name: str, code: str) -> None:

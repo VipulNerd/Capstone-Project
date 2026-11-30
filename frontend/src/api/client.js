@@ -16,7 +16,7 @@ client.interceptors.request.use((req) => {
   return req;
 });
 
-// AuthContext registers this so an invalid/rotated token ends the session.
+// AuthContext registers this so an invalid/revoked token ends the session.
 let unauthorizedHandler = null;
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
@@ -58,8 +58,8 @@ client.interceptors.response.use(
       else message = err.message;
     }
     if (status === 401 && err.config && !err.config.skipAuthRedirect) {
-      // A request sent with a token that has since been replaced (e.g. rotated in Settings while
-      // this request was in flight) is retried once with the current token instead of logging out.
+      // A request sent with a token that has since been replaced (e.g. signed in again in another
+      // tab while this request was in flight) is retried once with the current token instead of logging out.
       const current = localStorage.getItem(TOKEN_KEY);
       const sent = err.config.headers?.Authorization;
       if (current && sent && sent !== `Bearer ${current}` && !err.config._retriedWithNewToken) {

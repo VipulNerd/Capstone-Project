@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import User
 from app.schemas import PasswordChange, UserCreate, UserCreated, UserOut
-from app.security import CurrentToken, CurrentUser, hash_password, issue_token, revoke_all_tokens, verify_password
+from app.security import CurrentToken, CurrentUser, hash_password, issue_token, revoke_other_tokens, verify_password
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -43,16 +43,6 @@ def change_password(body: PasswordChange, tok: CurrentToken, db: Annotated[Sessi
     if user.has_password and not verify_password(body.current_password or "", user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
     user.password_hash = hash_password(body.new_password)
-    for other in [t for t in user.tokens if t.id != tok.id]:
-        db.delete(other)
+    revoke_other_tokens(db, tok)
     db.commit()
     return user
-
-
-@router.post("/me/rotate-token", response_model=UserCreated)
-def rotate_token(user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
-    """New API token; every existing token (all browsers, scripts) stops working."""
-    revoke_all_tokens(db, user)
-    token = issue_token(db, user)
-    db.commit()
-    return user_created(user, token)

@@ -43,13 +43,16 @@ generation fails.
 
 ## API
 
-All endpoints except `POST /users` and the OAuth callback need `Authorization: Bearer <api_token>`.
+All endpoints except `POST /users`, `/auth/login`, `/auth/forgot-password`, `/auth/reset-password` and the OAuth
+callbacks need `Authorization: Bearer <api_token>`, a per-browser session token returned by sign-up or sign-in.
 Users only ever see their own meetings.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/users` | Register `{name, email}` → returns `api_token` **once** |
-| GET | `/users/me` · POST `/users/me/rotate-token` | Current user · new token (old one stops working) |
+| POST | `/users` | Register `{name, email, password}` → signed in (returns a session `api_token`) |
+| POST | `/auth/login` · `/auth/logout` · `/auth/logout-others` | Sign in · end this session · end every other session |
+| POST | `/auth/forgot-password` · `/auth/reset-password` | Email a 6-digit code · set a new password with it |
+| GET | `/users/me` · PUT `/users/me/password` | Current user · change password (signs out other sessions) |
 | GET | `/calendar/microsoft/connect` | Returns Microsoft consent URL to open in a browser |
 | GET | `/calendar/connections` · DELETE `/calendar/connections/microsoft` | List · withdraw consent (deletes tokens) |
 | GET | `/calendar/events?start=&end=` | Outlook meetings (default: 2 h ago → 12 h ahead) with attendees |
