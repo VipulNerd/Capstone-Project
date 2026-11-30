@@ -16,7 +16,7 @@ The browser acts as the backend's **overlay agent**. During a meeting it records
    cp .env.example .env     # first time only
    npm run dev              # http://localhost:5173
    ```
-3. Open the app and **Create account**. Copy the API token it shows you; it's your sign-in key and is shown only once.
+3. Open the app and **Create account** with an email and password.
 
 The dev server proxies `/api/*` to `http://localhost:8000/*`, so the backend's CORS settings don't matter. A red banner appears if the backend or its database is unreachable.
 
@@ -54,7 +54,7 @@ The dev server proxies `/api/*` to `http://localhost:8000/*`, so the backend's C
 | `/meetings/:id/distribute` | PDF or DOCX, send or resend, delivery log, withdraw approval | `POST …/distribute`, `GET …/deliveries`, `POST …/reopen`, `GET …/export` |
 | `/meetings/:id` | Final MOM, transcript downloads (TXT/DOCX/PDF), delivery log, delete | `GET …/transcript?format=…`, `DELETE /meetings/{id}` |
 | `/history` | Filter and sort your meetings | `GET /meetings` |
-| `/settings` | Account, new API token, connect or disconnect Outlook | `POST /users/me/rotate-token`, `/calendar/…` |
+| `/settings` | Change password, sign out of other devices, connect or disconnect calendars | `PUT /users/me/password`, `POST /auth/logout-others`, `/calendar/…` |
 
 Each page checks the meeting's status and redirects to the right screen, e.g. opening `/review` on a meeting that's still recording goes to `/record`.
 
@@ -73,7 +73,7 @@ Each page checks the meeting's status and redirects to the right screen, e.g. op
 
 ### Sign-in
 
-`POST /users` returns an API token **once**. The app keeps it in `localStorage` and sends it as `Authorization: Bearer …` on every request. A 401 (for example after the token was rotated elsewhere) signs you out. To use another browser, choose *I have a token*. Settings → *Get a new token* revokes the old one.
+Sign-up (`POST /users`) and sign-in (`POST /auth/login`) return a session token for this browser. The app keeps it in `localStorage` and sends it as `Authorization: Bearer …` on every request. A 401 (for example after *Sign out of other devices* or a password reset elsewhere) signs you out. *Forgot password?* emails a 6-digit code.
 
 ### Other behaviour that follows the backend
 
@@ -87,7 +87,7 @@ Each page checks the meeting's status and redirects to the right screen, e.g. op
 ```
 src/
   api/          axios client, mappers, services (users, calendar, meetings, mom, email), trackRecorder
-  context/      AuthContext (API token session), ToastContext
+  context/      AuthContext (email + password session), ToastContext
   hooks/        useApi, usePolling, useMeetingRecorder, usePictureInPicture
   components/
     common/     Button, form fields, Modal/ConfirmDialog, Spinner, ErrorMessage, TokenReveal, ...

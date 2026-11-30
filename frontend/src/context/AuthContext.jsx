@@ -88,9 +88,6 @@ export function AuthProvider({ children }) {
     if (user && user.hasPassword === undefined) getMe().then(updateUser).catch(() => {});
   }, [user, updateUser]);
 
-  /** After POST /users/me/rotate-token the stored token must be replaced. */
-  const replaceToken = useCallback((token) => localStorage.setItem(TOKEN_KEY, token), []);
-
   const getToken = useCallback(() => localStorage.getItem(TOKEN_KEY), []);
 
   // An invalid or revoked token (e.g. password reset elsewhere) ends the session locally.
@@ -108,10 +105,9 @@ export function AuthProvider({ children }) {
       resetPassword,
       logout,
       updateUser,
-      replaceToken,
       getToken,
     }),
-    [user, register, login, resetPassword, logout, updateUser, replaceToken, getToken],
+    [user, register, login, resetPassword, logout, updateUser, getToken],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

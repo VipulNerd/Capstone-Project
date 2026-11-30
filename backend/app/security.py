@@ -74,6 +74,12 @@ def revoke_all_tokens(db: Session, user: User) -> None:
     db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
 
 
+def revoke_other_tokens(db: Session, keep: ApiToken) -> int:
+    """Sign out every other browser of keep's user; keep stays valid. Returns how many ended. Caller commits."""
+    result = db.execute(delete(ApiToken).where(ApiToken.user_id == keep.user_id, ApiToken.id != keep.id))
+    return result.rowcount or 0
+
+
 _bearer = HTTPBearer(auto_error=False)
 
 

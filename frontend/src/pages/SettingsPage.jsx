@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { changePassword, rotateToken } from '../api/userService';
+import { changePassword, logoutOtherDevices } from '../api/userService';
 import {
   disconnectCalendar,
   getConnectUrl,
@@ -10,12 +10,12 @@ import {
 import useApi from '../hooks/useApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Button, ConfirmDialog, ErrorMessage, Input, Spinner, TokenReveal } from '../components/common';
+import { Button, ConfirmDialog, ErrorMessage, Input, Spinner } from '../components/common';
 import { hasErrors, validateNewPassword } from '../utils/validators';
 import { formatDateTime } from '../utils/formatDate';
 
 export default function SettingsPage() {
-  const { user, replaceToken, updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const toast = useToast();
   const { data, loading, error, refetch } = useApi(async () => {
     const [providers, connections] = await Promise.all([listProviders(), listConnections()]);
@@ -26,9 +26,8 @@ export default function SettingsPage() {
   const shownProviders = (data?.providers || []).filter(
     (p) => p.configured || p.provider === 'google' || connections?.some((c) => c.provider === p.provider),
   );
-  const [confirm, setConfirm] = useState(null); // 'rotate' | { disconnect: provider }
+  const [confirm, setConfirm] = useState(null); // 'logoutOthers' | { disconnect: provider }
   const [busy, setBusy] = useState(false);
-  const [newToken, setNewToken] = useState(null);
 
   const [pw, setPw] = useState({ current: '', password: '', confirm: '' });
   const [pwErrors, setPwErrors] = useState({});
@@ -55,13 +54,10 @@ export default function SettingsPage() {
   };
   const setPwField = (e) => setPw({ ...pw, [e.target.name]: e.target.value });
 
-  const rotate = async () => {
+  const logoutOthers = async () => {
     setBusy(true);
     try {
-      const token = await rotateToken();
-      replaceToken(token);
-      setNewToken(token);
-      toast.success('New token issued. The old one no longer works.');
+      toast.success(await logoutOtherDevices());
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -165,24 +161,15 @@ export default function SettingsPage() {
       <div className="card">
         <div className="card-title">
           <div>
-            <h2>API token (optional)</h2>
+            <h2>Sessions</h2>
             <p className="muted small">
-              Only for scripts and integrations. You don't need it to sign in. Getting a new one signs out every
-              browser.
+              Signed in on a shared or lost device? Sign out everywhere except this browser.
             </p>
           </div>
-          <Button variant="secondary" onClick={() => setConfirm('rotate')}>
-            Get a new token
+          <Button variant="secondary" onClick={() => setConfirm('logoutOthers')}>
+            Sign out of other devices
           </Button>
         </div>
-        {newToken && (
-          <>
-            <p className="small" style={{ color: 'var(--warning)' }}>
-              Copy it now. It won't be shown again. This browser has already switched to it.
-            </p>
-            <TokenReveal token={newToken} />
-          </>
-        )}
       </div>
 
       <div className="card">
@@ -245,12 +232,12 @@ export default function SettingsPage() {
       </div>
 
       <ConfirmDialog
-        open={confirm === 'rotate'}
-        title="Get a new API token?"
-        message="All your current sessions end immediately, including other browsers. This browser switches to the new token."
-        confirmLabel="Get new token"
+        open={confirm === 'logoutOthers'}
+        title="Sign out of other devices?"
+        message="Every other browser and device signed in to your account is signed out immediately. You stay signed in here."
+        confirmLabel="Sign out others"
         loading={busy}
-        onConfirm={rotate}
+        onConfirm={logoutOthers}
         onCancel={() => setConfirm(null)}
       />
       <ConfirmDialog

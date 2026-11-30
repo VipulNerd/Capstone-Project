@@ -17,9 +17,6 @@ def test_users_register_and_tokens(client):
     assert client.get("/users/me", headers=h).json()["email"] == "vipul@example.com"
     assert client.get("/users/me").status_code == 401
     assert client.get("/users/me", headers={"Authorization": "Bearer nope"}).status_code == 401
-    new = client.post("/users/me/rotate-token", headers=h).json()["api_token"]
-    assert client.get("/users/me", headers=h).status_code == 401  # old token revoked
-    assert client.get("/users/me", headers={"Authorization": f"Bearer {new}"}).status_code == 200
 
 
 def test_edit_approve_lock_and_reopen(client, auth):

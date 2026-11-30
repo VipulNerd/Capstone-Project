@@ -227,16 +227,23 @@ test('organiser flow: register → record → review → approve → distribute'
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   });
 
-  await test.step('settings: change password; API token is optional', async () => {
+  await test.step('settings: change password; sign out of other devices; no API token card', async () => {
     await page.goto('/settings');
     await page.getByLabel('Current password').fill('brand new password');
     await page.getByLabel('New password', { exact: true }).fill(PASSWORD);
     await page.getByLabel('Confirm new password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Change password' }).last().click();
     await expect(page.getByText(/Password changed/)).toBeVisible();
-    await page.getByRole('button', { name: 'Get a new token' }).click();
-    await page.getByRole('button', { name: 'Get new token' }).click();
-    await expect(page.getByText(/won't be shown again/)).toBeVisible();
+    await expect(page.getByText(/API token/)).toHaveCount(0);
+
+    // A second device signs in, then this browser signs it out.
+    const other = await page.request.post(`${baseURL}/api/auth/login`, { data: { email, password: PASSWORD } });
+    const otherToken = (await other.json()).api_token;
+    expect((await api('/users/me', otherToken)).status()).toBe(200);
+    await page.getByRole('button', { name: 'Sign out of other devices' }).click();
+    await page.getByRole('button', { name: 'Sign out others' }).click();
+    await expect(page.getByText('Signed out of 1 other device.')).toBeVisible();
+    expect((await api('/users/me', otherToken)).status()).toBe(401);
     await page.goto('/history');
     await expect(page.getByRole('link', { name: 'Launch sync' })).toBeVisible();
     token = await sessionToken(page);
